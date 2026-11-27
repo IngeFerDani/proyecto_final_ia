@@ -5,10 +5,7 @@ from math import isfinite
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-# ==========================================
-# CONFIGURACION GENERAL DE LOS MODELOS
-# ==========================================
-
+# configuracion base para todos los esquemas, evita campos extra y fuerza tipos exactos
 class ModeloBase(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -16,10 +13,9 @@ class ModeloBase(BaseModel):
     )
 
 
-# ==========================================
-# 1. ALGORITMO GENETICO
-# ==========================================
+# modelos para el algoritmo genetico
 
+# parametros que recibe el endpoint para evolucionar el mensaje
 class GeneticoRequest(ModeloBase):
     mensaje_oculto: str
     tam_poblacion: int = Field(gt=10, le=500)
@@ -27,7 +23,7 @@ class GeneticoRequest(ModeloBase):
     prob_cruce: float = Field(ge=0.0, le=1.0)
     prob_mutacion: float = Field(ge=0.0, le=0.5)
 
-
+# lo que devuelve la api al terminar de correr el genetico
 class GeneticoResponse(ModeloBase):
     estado: Literal["exitoso"]
     mensaje_oculto_objetivo: str
@@ -38,10 +34,9 @@ class GeneticoResponse(ModeloBase):
     historial_fitness_max: list[int]
 
 
-# ==========================================
-# 2. ARBOL DE DECISION
-# ==========================================
+# modelos para el arbol de decision
 
+# datos clinicos del paciente con rangos permitidos
 class ArbolDecisionRequest(ModeloBase):
     edad: int = Field(ge=18, le=100)
     presion_sistolica: int = Field(ge=80, le=220)
@@ -57,7 +52,7 @@ class PacienteEvaluado(ModeloBase):
     frecuencia_max: int
     angina_ejercicio: Literal[0, 1]
 
-
+# respuesta con la prediccion y nivel de riesgo calculado
 class ArbolDecisionResponse(ModeloBase):
     estado: Literal["exitoso"]
     paciente_evaluado: PacienteEvaluado
@@ -67,15 +62,14 @@ class ArbolDecisionResponse(ModeloBase):
     nivel_riesgo: str
 
 
-# ==========================================
-# 3. CLUSTERING K-MEANS
-# ==========================================
+# modelos para clustering k-means
 
 class ClusterRequest(ModeloBase):
     k_clusters: int = Field(ge=2, le=10)
     max_iteraciones: int = Field(gt=5, le=500)
     datos: list[list[float]] = Field(min_length=2)
 
+# checa que no vengan filas vacias ni valores raros como NaN o infinito
     @field_validator("datos")
     @classmethod
     def validar_datos_finitos(cls, matriz):
@@ -88,7 +82,7 @@ class ClusterRequest(ModeloBase):
                     raise ValueError("Los datos no pueden contener valores infinitos o NaN.")
 
         return matriz
-
+# verifica que todas las filas tengan el mismo tamaño y alcance para formar los k grupos
     @model_validator(mode="after")
     def validar_matriz(self):
         dimensiones = len(self.datos[0])
@@ -106,7 +100,7 @@ class ClusterRequest(ModeloBase):
 
         return self
 
-
+# estructura de salida con los centroides y a que grupo quedo cada punto
 class ClusterResponse(ModeloBase):
     estado: Literal["exitoso"]
     k_utilizado: int
