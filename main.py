@@ -44,8 +44,9 @@ def resolver_genetico(datos: GeneticoRequest):
     return resultado
 
 
+# ruta para evaluar riesgo usando el arbol de decision 
 
-# ruta para evaluar riesgo usando el arbol de decision
+
 @app.post(
     "/arbol_decision",
     response_model=ArbolDecisionResponse,
