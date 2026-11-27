@@ -1,6 +1,7 @@
 
 from fastapi import FastAPI
 
+# importamos los modelos para validar los datos que entran y salen
 from models import (
     GeneticoRequest,
     GeneticoResponse,
@@ -9,18 +10,14 @@ from models import (
     ClusterRequest,
     ClusterResponse
 )
-
+# funciones donde esta la logica de cada algoritmo
 from services import (
     algoritmo_genetico,
     predecir_riesgo,
     ejecutar_clustering
 )
 
-
-# ==========================================
-# CONFIGURACION DE FASTAPI
-# ==========================================
-
+# inicializamos la app de fastapi
 app = FastAPI(
     title="API RESTful de Inteligencia Artificial",
     description="API con tres algoritmos de Inteligencia Artificial: Genético, Árbol de Decisión y K-Means.",
@@ -28,10 +25,7 @@ app = FastAPI(
 )
 
 
-# ==========================================
-# ENDPOINT 1: ALGORITMO GENETICO
-# ==========================================
-
+# ruta para correr el algoritmo genetico
 @app.post(
     "/genetico",
     response_model=GeneticoResponse,
@@ -50,10 +44,8 @@ def resolver_genetico(datos: GeneticoRequest):
     return resultado
 
 
-# ==========================================
-# ENDPOINT 2: ARBOL DE DECISION
-# ==========================================
 
+# ruta para evaluar riesgo usando el arbol de decision
 @app.post(
     "/arbol_decision",
     response_model=ArbolDecisionResponse,
@@ -66,10 +58,7 @@ def resolver_arbol_decision(datos: ArbolDecisionRequest):
     return resultado
 
 
-# ==========================================
-# ENDPOINT 3: K-MEANS
-# ==========================================
-
+# ruta para agrupar datos con k-means
 @app.post(
     "/cluster",
     response_model=ClusterResponse,
