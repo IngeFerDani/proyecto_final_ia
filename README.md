@@ -253,3 +253,8 @@ El archivo `dataset_cardiaco_simulado.csv` contiene los datos utilizados para en
 
 El conjunto de datos utilizado para la clasificación cardíaca es simulado. Los resultados tienen fines académicos y no representan diagnósticos médicos reales.
 
+## 10. Integrantes
+ Fernanda Daniela López Salado
+ David Cano Ortega
+ Tonny Eduardo Palacios Vidal
+
