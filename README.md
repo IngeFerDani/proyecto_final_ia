@@ -38,7 +38,7 @@ proyecto_final_ia/
 1. Clonar el repositorio:
 
 ```bash
-git clone URL_DEL_REPOSITORIO
+git git clone https://github.com/IngeFerDani/proyecto_final_ia.git
 ```
 
 2. Entrar a la carpeta del proyecto:
