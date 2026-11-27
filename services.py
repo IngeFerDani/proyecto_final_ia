@@ -189,7 +189,134 @@ def algoritmo_genetico(
         "historial_fitness_max": historial_max
     }
 
+# arbol de decision
 
+# Ruta del archivo CSV dentro del proyecto
+RUTA_DATASET = (
+    Path(__file__).resolve().parent
+    / "dataset_cardiaco_simulado.csv"
+)
+
+# Características utilizadas para entrenar el modelo
+COLUMNAS_ENTRADA = [
+    "Edad",
+    "PresionSistolica",
+    "Colesterol",
+    "FrecuenciaMax",
+    "AnginaEjercicio"
+]
+
+COLUMNA_OBJETIVO = "DiagnosticoCardiopatia"
+
+# lee el csv, checa que este completo y entrena el arbol
+def entrenar_arbol():
+
+    if not RUTA_DATASET.exists():
+        raise FileNotFoundError(
+            f"No se encontró el dataset: {RUTA_DATASET}"
+        )
+
+    df_cardio = pd.read_csv(RUTA_DATASET)
+
+    columnas_requeridas = COLUMNAS_ENTRADA + [COLUMNA_OBJETIVO]
+
+    faltantes = [
+        columna for columna in columnas_requeridas
+        if columna not in df_cardio.columns
+    ]
+
+    if faltantes:
+        raise ValueError(
+            f"Faltan columnas en el dataset: {faltantes}"
+        )
+
+    if df_cardio[columnas_requeridas].isnull().any().any():
+        raise ValueError(
+            "El dataset contiene valores vacíos."
+        )
+
+    X = df_cardio[COLUMNAS_ENTRADA]
+    y = df_cardio[COLUMNA_OBJETIVO]
+
+    # División de entrenamiento y pruebas
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.2,
+        stratify=y,
+        random_state=10
+    )
+
+    
+    arbol = DecisionTreeClassifier(
+        random_state=10,
+        criterion="entropy",
+        max_depth=3,
+        min_samples_leaf=5
+    )
+
+    arbol.fit(X_train, y_train)
+
+    return arbol
+
+
+# se entrena una vez al arrancar para no hacerlo en cada peticion
+MODELO_ARBOL = entrenar_arbol()
+
+# pasa los datos del paciente al modelo y saca su probabilidad de riesgo
+def predecir_riesgo(paciente):
+
+    datos = pd.DataFrame(
+        [[
+            paciente.edad,
+            paciente.presion_sistolica,
+            paciente.colesterol,
+            paciente.frecuencia_max,
+            paciente.angina_ejercicio
+        ]],
+        columns=COLUMNAS_ENTRADA
+    )
+
+    clase_predicha = int(
+        MODELO_ARBOL.predict(datos)[0]
+    )
+
+    probabilidades = MODELO_ARBOL.predict_proba(datos)[0]
+
+    indice_clase_positiva = list(
+        MODELO_ARBOL.classes_
+    ).index(1)
+
+    probabilidad_riesgo = float(
+        probabilidades[indice_clase_positiva]
+    )
+
+    if clase_predicha == 1:
+        diagnostico = "Riesgo de Afección Cardiaca Detectado"
+    else:
+        diagnostico = "Sin Riesgo de Afección Cardiaca Detectado"
+
+    if probabilidad_riesgo < 0.33:
+        nivel_riesgo = "Bajo"
+    elif probabilidad_riesgo < 0.66:
+        nivel_riesgo = "Moderado"
+    else:
+        nivel_riesgo = "Alto"
+
+    return {
+        "estado": "exitoso",
+        "paciente_evaluado": {
+            "edad": paciente.edad,
+            "presion_sistolica": paciente.presion_sistolica,
+            "colesterol": paciente.colesterol,
+            "frecuencia_max": paciente.frecuencia_max,
+            "angina_ejercicio": paciente.angina_ejercicio
+        },
+        "clase_predicha": clase_predicha,
+        "diagnostico_texto": diagnostico,
+        "probabilidad_riesgo": probabilidad_riesgo,
+        "nivel_riesgo": nivel_riesgo
+    }
 
 # clustering k-means
 
