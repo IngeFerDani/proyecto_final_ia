@@ -9,40 +9,30 @@ from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
 
 
-# =====================================================
-# 1. ALGORITMO GENETICO
-# =====================================================
+# algoritmo genetico
 
 ALFABETO = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789 "
 
 
+# arma una cadena aleatoria del tamaño del mensaje
 def crear_individuo(longitud, alfabeto, rng):
-    """
-    Genera una cadena aleatoria del tamaño del mensaje objetivo.
-    """
     return "".join(rng.choice(alfabeto) for _ in range(longitud))
 
-
+# genera la poblacion inicial de cadenas
 def crear_poblacion(tamano, longitud, alfabeto, rng):
-    """
-    Crea una población de individuos aleatorios.
-    """
     return [
         crear_individuo(longitud, alfabeto, rng)
         for _ in range(tamano)
     ]
 
-
+# cuenta cuantas letras le atinaron en la posicion exacta
 def evaluar_fitness(individuo, objetivo):
-    """
-    Calcula cuántos caracteres coinciden en la misma posición.
-    """
     return sum(
         1 for s, t in zip(individuo, objetivo)
         if s == t
     )
 
-
+# agarra k individuos al azar y se queda con el que tenga mejor fitness
 def seleccion_torneo(poblacion, fitness_poblacion, rng, k=3):
     """
     Selecciona al mejor individuo mediante torneo.
@@ -59,11 +49,8 @@ def seleccion_torneo(poblacion, fitness_poblacion, rng, k=3):
 
     return poblacion[mejor_indice]
 
-
+# parte dos cadenas a la mitad desde un punto aleatorio y las cruza
 def cruce_punto(padre1, padre2, prob_cruce, rng):
-    """
-    Combina dos padres mediante un punto de corte aleatorio.
-    """
     if len(padre1) < 2 or rng.random() >= prob_cruce:
         return padre1, padre2
 
@@ -74,11 +61,8 @@ def cruce_punto(padre1, padre2, prob_cruce, rng):
 
     return hijo1, hijo2
 
-
+# cambia letras al azar segun la probabilidad de mutacion
 def mutacion(individuo, prob_mutacion, alfabeto, rng):
-    """
-    Modifica aleatoriamente los caracteres del individuo.
-    """
     resultado = []
 
     for caracter in individuo:
@@ -89,7 +73,7 @@ def mutacion(individuo, prob_mutacion, alfabeto, rng):
 
     return "".join(resultado)
 
-
+# ciclo principal que evoluciona la poblacion hasta encontrar el mensaje
 def algoritmo_genetico(
     objetivo,
     tam_poblacion=150,
@@ -97,18 +81,13 @@ def algoritmo_genetico(
     prob_cruce=0.85,
     prob_mutacion=0.01
 ):
-    """
-    Ejecuta el algoritmo genético para reconstruir
-    el mensaje objetivo.
-    """
 
     if not objetivo:
         raise ValueError("El mensaje objetivo no puede estar vacío.")
 
     rng = random.Random(42)
 
-    # Agregar los caracteres del objetivo que no estén
-    # incluidos en el alfabeto original.
+    # agrega caracteres del objetivo si no venian en el alfabeto base
     alfabeto = "".join(
         dict.fromkeys(ALFABETO + objetivo)
     )
@@ -148,12 +127,12 @@ def algoritmo_genetico(
         aptitud_alcanzada = mejor_fitness
         generaciones_ejecutadas = generacion + 1
 
-        # Criterio de parada
+        # si ya coinciden todas las letras se detiene
         if mejor_fitness == longitud:
             convergencia = True
             break
 
-        # Elitismo: conservar al mejor individuo
+        # elitismo para no perder al mejor de la generacion
         nueva_poblacion = [individuo_mejor]
 
         # Crear los nuevos individuos
@@ -211,9 +190,7 @@ def algoritmo_genetico(
     }
 
 
-# =====================================================
-# 2. ARBOL DE DECISION - RIESGO CARDIACO
-# =====================================================
+# arbol de decision
 
 # Ruta del archivo CSV dentro del proyecto
 RUTA_DATASET = (
@@ -232,12 +209,8 @@ COLUMNAS_ENTRADA = [
 
 COLUMNA_OBJETIVO = "DiagnosticoCardiopatia"
 
-
+# lee el csv, checa que este completo y entrena el arbol
 def entrenar_arbol():
-    """
-    Carga el dataset y entrena el árbol de decisión podado
-    siguiendo la práctica original.
-    """
 
     if not RUTA_DATASET.exists():
         raise FileNotFoundError(
@@ -275,7 +248,7 @@ def entrenar_arbol():
         random_state=10
     )
 
-    # Árbol de decisión podado de la práctica
+    
     arbol = DecisionTreeClassifier(
         random_state=10,
         criterion="entropy",
@@ -288,14 +261,11 @@ def entrenar_arbol():
     return arbol
 
 
-# Entrenar una sola vez al cargar los servicios
+# se entrena una vez al arrancar para no hacerlo en cada peticion
 MODELO_ARBOL = entrenar_arbol()
 
-
+# pasa los datos del paciente al modelo y saca su probabilidad de riesgo
 def predecir_riesgo(paciente):
-    """
-    Predice el riesgo de afección cardiaca de un paciente.
-    """
 
     datos = pd.DataFrame(
         [[
@@ -350,14 +320,10 @@ def predecir_riesgo(paciente):
     }
 
 
-# =====================================================
-# 3. K-MEANS - CLUSTERING
-# =====================================================
+# clustering k-means
 
+# escoge k puntos al azar del dataset como centroides iniciales
 def inicializacion_centroides(X, K, rng):
-    """
-    Selecciona K centroides aleatorios del espacio muestral.
-    """
 
     indices_aleatorios = rng.choice(
         X.shape[0],
@@ -369,17 +335,11 @@ def inicializacion_centroides(X, K, rng):
 
 
 def calcular_distancia_euclidiana(a, b):
-    """
-    Calcula la distancia euclidiana entre dos puntos.
-    """
 
     return np.sqrt(np.sum((a - b) ** 2))
 
-
+# calcula distancia de cada punto a los centroides y lo manda al mas cercano
 def asignar_cluster(X, centroides):
-    """
-    Asigna cada punto al centroide más cercano.
-    """
 
     distancias = np.linalg.norm(
         X[:, np.newaxis, :] - centroides[np.newaxis, :, :],
@@ -388,12 +348,8 @@ def asignar_cluster(X, centroides):
 
     return np.argmin(distancias, axis=1)
 
-
+# mueve cada centroide al promedio de los puntos de su grupo
 def recalcular_centroides(X, etiquetas, K, rng):
-    """
-    Calcula nuevamente los centroides de cada cluster.
-    Si un cluster queda vacío, selecciona un punto aleatorio.
-    """
 
     N, D = X.shape
 
@@ -418,13 +374,9 @@ def recalcular_centroides(X, etiquetas, K, rng):
 
     return nuevos_centroides
 
-
+# suma de distancias al cuadrado para medir que tan compactos quedaron los grupos
 def calcular_inercia(X, centroides, etiquetas):
-    """
-    Calcula la inercia WCSS: suma de distancias
-    cuadradas de los puntos a sus centroides.
-    """
-
+   
     inercia = 0.0
 
     for k in range(len(centroides)):
@@ -439,11 +391,8 @@ def calcular_inercia(X, centroides, etiquetas):
 
     return float(inercia)
 
-
+# itera asignando grupos y moviendo centroides hasta que ya casi no cambien
 def kmeans(X, K, max_iter=100, tolerancia=1e-4):
-    """
-    Implementación manual del algoritmo K-Means.
-    """
 
     rng = np.random.default_rng(20)
 
@@ -456,13 +405,13 @@ def kmeans(X, K, max_iter=100, tolerancia=1e-4):
 
     for iteracion in range(max_iter):
 
-        # Asignación de clusters
+        
         etiquetas = asignar_cluster(
             X,
             centroides
         )
 
-        # Recalcular centroides
+    
         nuevos_centroides = recalcular_centroides(
             X,
             etiquetas,
@@ -470,7 +419,7 @@ def kmeans(X, K, max_iter=100, tolerancia=1e-4):
             rng
         )
 
-        # Verificar convergencia
+        # revisa cuanto se movieron los centroides para ver si ya convergio
         desplazamiento = np.linalg.norm(
             nuevos_centroides - centroides
         )
@@ -480,13 +429,11 @@ def kmeans(X, K, max_iter=100, tolerancia=1e-4):
         if desplazamiento <= tolerancia:
             break
 
-    # Reasignar etiquetas usando los centroides finales
     etiquetas = asignar_cluster(
         X,
         centroides
     )
 
-    # Calcular WCSS
     inercia = calcular_inercia(
         X,
         centroides,
@@ -495,7 +442,7 @@ def kmeans(X, K, max_iter=100, tolerancia=1e-4):
 
     return centroides, etiquetas, inercia
 
-
+# convierte los datos a matriz de numpy y arma la respuesta para la api
 def ejecutar_clustering(datos, k_clusters, max_iteraciones):
     """
     Ejecuta K-Means y prepara la respuesta JSON.
