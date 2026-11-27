@@ -13,6 +13,7 @@ class ModeloBase(BaseModel):
     )
 
 
+
 # modelos para el algoritmo genetico
 
 # parametros que recibe el endpoint para evolucionar el mensaje
@@ -82,6 +83,7 @@ class ClusterRequest(ModeloBase):
                     raise ValueError("Los datos no pueden contener valores infinitos o NaN.")
 
         return matriz
+
 # verifica que todas las filas tengan el mismo tamaño y alcance para formar los k grupos
     @model_validator(mode="after")
     def validar_matriz(self):
